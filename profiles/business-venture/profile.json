@@ -1,9 +1,9 @@
 {
-  "id": "oss-tools",
-  "name": "Open Source & Dev Tools",
+  "id": "business-venture",
+  "name": "Business & Venture",
   "display_names": {
-    "zh": "开源工具",
-    "en": "Open Source & Dev Tools"
+    "zh": "商业创投",
+    "en": "Business & Venture"
   },
   "match": "match.md",
   "analysis": "analysis.md",
@@ -21,14 +21,12 @@
         "id": "reason",
         "type": "section",
         "tools": [],
-        "primary": false,
         "optional": true
       },
       {
         "id": "action",
         "type": "section",
         "tools": [],
-        "primary": false,
         "optional": true
       }
     ]

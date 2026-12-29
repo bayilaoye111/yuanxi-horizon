@@ -1,3 +1,3 @@
-# AI frontier & practical AI tools
-Use for: major AI model releases, practical AI agents/tools, new AI capabilities with demos or benchmarks, important AI developer tooling updates, hands-on AI workflow improvements.
-Avoid AI politics, pure speculation, or generic hype without a concrete capability.
+# AI 前沿主题
+收：大模型/新模型发布、能力升级、AI Agent 与智能体应用、AI 编程工具、AI 推理与开源模型技术、实测有效果的 AI 工作流。
+不收：纯企业融资八卦、与 AI 无关的软件安全漏洞、泛硬件发布。

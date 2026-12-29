@@ -1,9 +1,9 @@
 {
   "id": "ai-frontier",
-  "name": "AI Frontier & Practical AI",
+  "name": "AI Frontier",
   "display_names": {
     "zh": "AI 前沿",
-    "en": "AI Frontier & Practical AI"
+    "en": "AI Frontier"
   },
   "match": "match.md",
   "analysis": "analysis.md",
@@ -21,14 +21,12 @@
         "id": "reason",
         "type": "section",
         "tools": [],
-        "primary": false,
         "optional": true
       },
       {
         "id": "action",
         "type": "section",
         "tools": [],
-        "primary": false,
         "optional": true
       }
     ]

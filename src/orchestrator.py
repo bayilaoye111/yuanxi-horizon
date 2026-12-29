@@ -72,52 +72,40 @@ class HorizonOrchestrator:
         )
 
 
-    def _prefilter_for_free_quota(self, items, max_items: int = 30):
-        """Deterministic zero-LLM prefilter: balanced candidates per configured target profile."""
-        target_profiles = ["ai-frontier", "oss-tools", "money-overseas", "perks-deals", "viral-hits"]
-        buckets = {p: [] for p in target_profiles}
-        other = []
-        seen_urls = set()
+    def _prefilter_for_free_quota(self, items, max_items: int = 28):
+        """Deterministic zero-LLM prefilter: diverse sources and recent items before AI routing into 4 themes."""
         now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
-
         def it_score(it):
             age_h = max(0.0, (now - it.published_at).total_seconds() / 3600.0)
             meta = getattr(it, "metadata", {}) or {}
             eng = float(meta.get("points") or meta.get("score") or meta.get("likes") or 0)
-            return max(0.0, 1.0 - age_h / 96.0) * 10.0 + min(eng / 80.0, 8.0)
-
+            return max(0.0, 1.0 - age_h / 72.0) * 12.0 + min(eng / 80.0, 8.0)
+        seen = set()
+        dedup = []
         for it in sorted(items, key=it_score, reverse=True):
             u = str(it.url)
-            if u in seen_urls:
-                continue
-            seen_urls.add(u)
-            prof = getattr(it, "profile", None)
-            pid = getattr(prof, "profile_id", None) or getattr(prof, "id", None)
-            if pid is None and hasattr(prof, "profile"):
-                pid = prof.profile
-            if pid in buckets:
-                buckets[pid].append(it)
-            else:
-                other.append(it)
-
+            if u not in seen:
+                seen.add(u)
+                dedup.append(it)
+        # Round-robin by source_type so GitHub/HN/RSS all get fair slots
+        by_src = {}
+        for it in dedup:
+            st = str(it.source_type.value if hasattr(it.source_type, "value") else it.source_type)
+            by_src.setdefault(st, []).append(it)
         picked = []
         seen_ids = set()
-        per_cap = max(5, max_items // 5)
-        # First guarantee each profile up to per_cap items
-        for p in target_profiles:
-            for cand in buckets[p][:per_cap]:
-                if cand.id not in seen_ids:
-                    picked.append(cand)
-                    seen_ids.add(cand.id)
-        # Top up remaining slots with high-scoring leftover items
-        for cand in sorted(buckets.values().__iter__().__length_hint__() and [x for lst in buckets.values() for x in lst] + other, key=it_score, reverse=True):
+        for rnd in range(12):
+            for k in sorted(by_src.keys()):
+                if rnd < len(by_src[k]) and len(picked) < max_items:
+                    if by_src[k][rnd].id not in seen_ids:
+                        picked.append(by_src[k][rnd])
+                        seen_ids.add(by_src[k][rnd].id)
+        for it in dedup:
             if len(picked) >= max_items:
                 break
-            if cand.id not in seen_ids:
-                picked.append(cand)
-                seen_ids.add(cand.id)
-        picked = picked[:max_items]
-        self.console.print(f"[yuanxi] Balanced prefilter -> {len(picked)} candidates for AI", markup=False)
+            if it.id not in seen_ids:
+                picked.append(it)
+                seen_ids.add(it.id)
         return picked
 
     async def run(self, force_hours: Optional[int] = None) -> None:

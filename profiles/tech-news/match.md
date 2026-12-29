@@ -1,7 +1,3 @@
-# Technology news profile
-
-Use this profile for timely developments in software engineering, artificial intelligence, machine learning, computer systems, hardware, open source, and the technology industry.
-
-Typical items include substantial releases, research breakthroughs, security incidents, industry announcements, technical analyses tied to a recent event, and community discussions that add practical insight.
-
-Do not use this profile for content whose primary value is a complete long-form argument, a step-by-step tutorial, a full academic paper, finance-first market coverage, routine updates, or promotional material without substantive information.
+# 科技新闻主题
+收：软件安全漏洞与供应链安全、系统/平台重大变更、互联网科技行业重大事件、开发者生态政策变化、硬件与芯片、重要技术标准与协议、引发广泛技术讨论的行业动态。
+不收：单一开源小工具的普通功能更新（归「开源项目」）、纯 AI 模型发布（归「AI 前沿」）、公司融资/投资/并购等商业财经主题（归「商业创投」）。

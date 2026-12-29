@@ -1,6 +1,5 @@
-# Scoring for AI frontier
-- 9-10: Important new model or capability with real benchmarks/demos, major practical AI tool release, significant performance or price shift.
-- 7-8: Useful AI feature/workflow update, solid hands-on evaluation.
-- 5-6: Incremental update or moderate-interest opinion piece.
-- 0-4: Pure clickbait, political commentary, philosophical rambling without concrete AI substance.
-Give 3-5 concise tags.
+# AI 前沿打分规则（0-10）
+- 8-10：重要新模型/重大能力突破/实用的 AI 工具或 Agent 更新，含具体能力、参数或实测效果。
+- 6-7：有用的新功能、值得了解的 AI 开发者工具或方法。
+- 4-5：常规小更新、一般性行业观点。
+- 0-3：纯标题党、无实质信息、纯粹政治口水或营销吹嘘。

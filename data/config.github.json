@@ -25,39 +25,34 @@
   },
   "processing": {
     "profiles_dir": "profiles",
-    "default_profile": "ai-frontier",
+    "default_profile": "tech-news",
     "profile_settings": {
-      "money-overseas": {
-        "threshold": 4.8,
-        "topic_dedup": true
-      },
-      "perks-deals": {
-        "threshold": 4.8,
-        "topic_dedup": true
-      },
-      "oss-tools": {
-        "threshold": 4.8,
-        "topic_dedup": true
-      },
       "ai-frontier": {
-        "threshold": 4.8,
+        "threshold": 4.5,
         "topic_dedup": true
       },
-      "viral-hits": {
-        "threshold": 4.8,
+      "tech-news": {
+        "threshold": 4.5,
+        "topic_dedup": true
+      },
+      "oss-projects": {
+        "threshold": 4.5,
+        "topic_dedup": true
+      },
+      "business-venture": {
+        "threshold": 4.5,
         "topic_dedup": true
       }
     }
   },
   "digest": {
-    "max_items": 20,
+    "max_items": 28,
     "group_by": "profile",
     "profile_order": [
       "ai-frontier",
-      "money-overseas",
-      "perks-deals",
-      "oss-tools",
-      "viral-hits"
+      "tech-news",
+      "oss-projects",
+      "business-venture"
     ]
   },
   "display": {
@@ -69,13 +64,14 @@
         "type": "trending",
         "enabled": true,
         "category": "github-trending",
-        "profile": "oss-tools"
+        "profile": "oss-projects"
       }
     ],
     "hackernews": {
       "enabled": true,
       "fetch_top_stories": 15,
-      "min_score": 120
+      "min_score": 120,
+      "profile": "auto"
     },
     "rss": [
       {
@@ -83,98 +79,98 @@
         "url": "https://www.producthunt.com/feed",
         "enabled": true,
         "category": "launch",
-        "profile": "viral-hits"
+        "profile": "auto"
       },
       {
         "name": "dev.to Monetization",
         "url": "https://dev.to/feed/tag/monetization",
         "enabled": true,
         "category": "money",
-        "profile": "money-overseas"
+        "profile": "auto"
       },
       {
         "name": "dev.to SaaS",
         "url": "https://dev.to/feed/tag/saas",
         "enabled": true,
         "category": "money",
-        "profile": "money-overseas"
+        "profile": "auto"
       },
       {
         "name": "FreeCodeCamp Entrepreneurship",
         "url": "https://www.freecodecamp.org/news/tag/entrepreneurship/rss/",
         "enabled": true,
         "category": "money",
-        "profile": "money-overseas"
+        "profile": "auto"
       },
       {
         "name": "HN Free Deals & Perks",
         "url": "https://hnrss.org/frontpage?points=40",
         "enabled": true,
         "category": "community",
-        "profile": "perks-deals"
+        "profile": "auto"
       },
       {
         "name": "TechCrunch Startups",
         "url": "https://techcrunch.com/category/startups/feed/",
         "enabled": true,
         "category": "business",
-        "profile": "money-overseas"
+        "profile": "auto"
       },
       {
         "name": "Hacker News Best",
         "url": "https://hnrss.org/best?points=150",
         "enabled": true,
         "category": "community",
-        "profile": "viral-hits"
+        "profile": "auto"
       },
       {
         "name": "dev.to WebDev",
         "url": "https://dev.to/feed/tag/webdev",
         "enabled": true,
         "category": "dev",
-        "profile": "oss-tools"
+        "profile": "auto"
       },
       {
         "name": "Simon Willison",
         "url": "https://simonwillison.net/atom/everything/",
         "enabled": true,
         "category": "ai",
-        "profile": "ai-frontier"
+        "profile": "auto"
       },
       {
         "name": "Hugging Face Blog",
         "url": "https://huggingface.co/blog/feed.xml",
         "enabled": true,
         "category": "ai",
-        "profile": "ai-frontier"
+        "profile": "auto"
       },
       {
         "name": "OpenAI Blog",
         "url": "https://openai.com/blog/rss.xml",
         "enabled": true,
         "category": "ai",
-        "profile": "ai-frontier"
+        "profile": "auto"
       },
       {
         "name": "Google AI Blog",
         "url": "https://blog.google/technology/ai/rss/",
         "enabled": true,
         "category": "ai",
-        "profile": "ai-frontier"
+        "profile": "auto"
       },
       {
         "name": "GitHub Blog",
         "url": "https://github.blog/feed/",
         "enabled": true,
         "category": "dev",
-        "profile": "oss-tools"
+        "profile": "auto"
       },
       {
         "name": "Ben's Bites AI",
         "url": "https://www.bensbites.com/feed",
         "enabled": true,
         "category": "ai",
-        "profile": "ai-frontier"
+        "profile": "auto"
       }
     ],
     "reddit": {
@@ -187,7 +183,7 @@
           "time_filter": "day",
           "fetch_limit": 20,
           "min_score": 30,
-          "profile": "money-overseas"
+          "profile": "auto"
         },
         {
           "subreddit": "SaaS",
@@ -196,7 +192,7 @@
           "time_filter": "day",
           "fetch_limit": 15,
           "min_score": 20,
-          "profile": "money-overseas"
+          "profile": "auto"
         },
         {
           "subreddit": "SideProject",
@@ -205,7 +201,7 @@
           "time_filter": "day",
           "fetch_limit": 15,
           "min_score": 20,
-          "profile": "money-overseas"
+          "profile": "auto"
         },
         {
           "subreddit": "freebies",
@@ -214,7 +210,7 @@
           "time_filter": "day",
           "fetch_limit": 15,
           "min_score": 20,
-          "profile": "perks-deals"
+          "profile": "auto"
         },
         {
           "subreddit": "Programming",
@@ -223,7 +219,7 @@
           "time_filter": "day",
           "fetch_limit": 25,
           "min_score": 80,
-          "profile": "oss-tools"
+          "profile": "auto"
         },
         {
           "subreddit": "SelfHosted",
@@ -232,7 +228,7 @@
           "time_filter": "day",
           "fetch_limit": 15,
           "min_score": 20,
-          "profile": "oss-tools"
+          "profile": "auto"
         },
         {
           "subreddit": "LocalLLaMA",

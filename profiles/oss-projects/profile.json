@@ -1,9 +1,9 @@
 {
-  "id": "viral-hits",
-  "name": "Viral Hits & Community Buzz",
+  "id": "oss-projects",
+  "name": "Open Source Projects",
   "display_names": {
-    "zh": "社区爆款",
-    "en": "Viral Hits & Community Buzz"
+    "zh": "开源项目",
+    "en": "Open Source Projects"
   },
   "match": "match.md",
   "analysis": "analysis.md",
@@ -21,14 +21,12 @@
         "id": "reason",
         "type": "section",
         "tools": [],
-        "primary": false,
         "optional": true
       },
       {
         "id": "action",
         "type": "section",
         "tools": [],
-        "primary": false,
         "optional": true
       }
     ]

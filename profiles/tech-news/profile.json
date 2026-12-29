@@ -3,9 +3,7 @@
   "name": "Technology News",
   "display_names": {
     "zh": "科技新闻",
-    "ru": "Новости технологий",
-    "ar": "أخبار التقنية",
-    "fr": "Actualités technologiques"
+    "en": "Technology News"
   },
   "match": "match.md",
   "analysis": "analysis.md",
@@ -16,21 +14,17 @@
         "id": "summary",
         "type": "section",
         "tools": [],
-        "primary": true
+        "primary": true,
+        "optional": false
       },
       {
-        "id": "background",
+        "id": "reason",
         "type": "section",
-        "tools": ["history_search", "web_search"]
-      },
-      {
-        "id": "impact",
-        "type": "section",
-        "tools": ["web_search"],
+        "tools": [],
         "optional": true
       },
       {
-        "id": "community_discussion",
+        "id": "action",
         "type": "section",
         "tools": [],
         "optional": true
