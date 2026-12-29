@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>源汐 Horizon 每日情报</title>
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:0 auto;padding:16px;background:#f5f7fa;color:#152033}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;border:1px solid #dfe5ee}
+.tag{display:inline-block;background:#e8f0ff;color:#1247b5;font-size:12px;padding:2px 8px;border-radius:6px;margin-bottom:6px}
+h2{font-size:18px;margin:6px 0} p{font-size:14px;line-height:1.6;margin:6px 0}
+a{color:#1555ce;text-decoration:none}</style></head><body>
+<h1>源汐 Horizon 每日情报</h1>
+<p>数据来源：Horizon 多源聚合 + AI 精选（每日自动更新） · <a href="data/latest.json">查看原始 JSON</a></p>
+<div id="list">加载中…</div>
+<script>
+fetch('./data/latest.json?ts='+Date.now()).then(r=>r.json()).then(d=>{
+  const items=d.items||[];
+  document.getElementById('list').innerHTML = '<p>更新日期：'+(d.meta&&d.meta.date)+' · 共 '+items.length+' 条</p>' + items.map(x=>`<div class="card"><div class="tag">${x.category_label}</div><h2>${x.title}</h2><p>${x.summary}</p><p><b>推荐理由：</b>${x.reason}</p><p style="color:#15803d"><b>行动建议：</b>${x.action}</p><p><a href="${x.tweet_url}" target="_blank">阅读原文 ↗</a></p></div>`).join('');
+});
+</script></body></html>
