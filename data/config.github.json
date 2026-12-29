@@ -2,58 +2,55 @@
   "ai": {
     "models": [
       {
-        "provider": "gemini",
-        "model": "gemini-3.8-flash",
-        "api_key_env": "GOOGLE_API_KEY"
+        "provider": "openai",
+        "model": "gpt-5.6-sol",
+        "base_url": "https://sub2api.luchi.cc/v1",
+        "api_key_env": "OPENAI_API_KEY"
       },
       {
-        "provider": "gemini",
-        "model": "gemini-2.5-flash",
-        "api_key_env": "GOOGLE_API_KEY"
-      },
-      {
-        "provider": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "api_key_env": "GOOGLE_API_KEY"
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "base_url": "https://sub2api.luchi.cc/v1",
+        "api_key_env": "OPENAI_API_KEY"
       }
     ],
     "temperature": 0.3,
-    "max_tokens": 8192,
-    "throttle_sec": 2,
+    "max_tokens": 4096,
+    "throttle_sec": 1.0,
     "languages": [
       "zh"
     ],
-    "analysis_concurrency": 3,
-    "enrichment_concurrency": 3
+    "analysis_concurrency": 2,
+    "enrichment_concurrency": 2
   },
   "processing": {
     "profiles_dir": "profiles",
     "default_profile": "ai-frontier",
     "profile_settings": {
       "money-overseas": {
-        "threshold": 6.0,
+        "threshold": 5.0,
         "topic_dedup": true
       },
       "perks-deals": {
-        "threshold": 6.0,
+        "threshold": 5.0,
         "topic_dedup": true
       },
       "oss-tools": {
-        "threshold": 6.0,
+        "threshold": 5.0,
         "topic_dedup": true
       },
       "ai-frontier": {
-        "threshold": 6.0,
+        "threshold": 5.0,
         "topic_dedup": true
       },
       "viral-hits": {
-        "threshold": 5.5,
+        "threshold": 5.0,
         "topic_dedup": true
       }
     }
   },
   "digest": {
-    "max_items": 50,
+    "max_items": 20,
     "group_by": "profile",
     "profile_order": [
       "ai-frontier",
@@ -98,8 +95,8 @@
     ],
     "hackernews": {
       "enabled": true,
-      "fetch_top_stories": 40,
-      "min_score": 80
+      "fetch_top_stories": 15,
+      "min_score": 120
     },
     "rss": [
       {
@@ -192,10 +189,31 @@
         "enabled": true,
         "category": "dev",
         "profile": "oss-tools"
+      },
+      {
+        "name": "HN Frontpage Latest",
+        "url": "https://hnrss.org/frontpage?points=50",
+        "enabled": true,
+        "category": "community",
+        "profile": "viral-hits"
+      },
+      {
+        "name": "Startup News & Launches",
+        "url": "https://hnrss.org/newest?q=Show+HN+OR+Launch+OR+Free",
+        "enabled": true,
+        "category": "launch",
+        "profile": "perks-deals"
+      },
+      {
+        "name": "Ben's Bites AI",
+        "url": "https://www.bensbites.com/feed",
+        "enabled": true,
+        "category": "ai",
+        "profile": "ai-frontier"
       }
     ],
     "reddit": {
-      "enabled": true,
+      "enabled": false,
       "subreddits": [
         {
           "subreddit": "Entrepreneur",

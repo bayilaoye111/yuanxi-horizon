@@ -45,6 +45,7 @@ jobs:
 
       - name: Run Horizon with Gemini
         env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           # Optional Playwright Twitter cookie JSON (secret X_COOKIES_JSON) if user later enables X scraping
           X_COOKIES_JSON: ${{ secrets.X_COOKIES_JSON }}

@@ -95,6 +95,23 @@ def export_items(items, out_dir: Path, date_str: str, window_hours: int) -> int:
             "source_type": stype,
         })
 
+    # Deduplicate: collapse multiple releases from the same GitHub repo into best-scored one
+    dedup = []
+    seen_urls = set()
+    seen_repo_release = set()
+    for c in sorted(cards, key=lambda x: -x.get("score", 0)):
+        u = c["tweet_url"]
+        if u in seen_urls:
+            continue
+        if u.startswith("https://github.com/") and "/releases/tag/" in u:
+            repo_slug = "/".join(u.split("/")[3:5])
+            if repo_slug in seen_repo_release:
+                continue
+            seen_repo_release.add(repo_slug)
+        seen_urls.add(u)
+        dedup.append(c)
+    dedup.sort(key=lambda c: (cat_order.get(c["category"], 5), -c["score"], -c["likes"]))
+    cards = dedup
     # Deduplicate and sort by category order + score
     dedup = []
     seen_urls = set()

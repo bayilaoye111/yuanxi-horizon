@@ -71,6 +71,52 @@ class HorizonOrchestrator:
             throttle_sec=self.config.ai.throttle_sec,
         )
 
+
+    def _prefilter_for_free_quota(self, items, max_items: int = 30):
+        """Deterministic, zero-LLM prefilter: dedup by URL, prioritize recent + source diversity."""
+        from collections import Counter
+        seen = set()
+        dedup = []
+        for it in items:
+            u = str(it.url)
+            if u in seen:
+                continue
+            seen.add(u)
+            dedup.append(it)
+        now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+        def score(it):
+            age_h = max(0.0, (now - it.published_at).total_seconds() / 3600.0)
+            recency = max(0.0, 1.0 - age_h / 72.0) * 20.0
+            st = str(it.source_type.value if hasattr(it.source_type, "value") else it.source_type)
+            src_bonus = {"hackernews": 5.0, "rss": 3.0, "github": 4.0, "twitter": 4.0}.get(st, 2.0)
+            meta = getattr(it, "metadata", {}) or {}
+            eng = float(meta.get("points") or meta.get("score") or meta.get("likes") or 0)
+            return recency + src_bonus + min(eng / 50.0, 10.0)
+        ordered = sorted(dedup, key=score, reverse=True)
+        # Round-robin across profiles for balanced 5-track output (limit ~6 candidates per profile in preselection)
+        buckets = {}
+        for it in ordered:
+            prof = getattr(it, "profile", None)
+            pid = getattr(prof, "profile_id", None) or getattr(prof, "id", None) or str(prof or "default")
+            buckets.setdefault(pid, []).append(it)
+        picked = []
+        seen_ids = set()
+        for round_idx in range(10):
+            for k in sorted(buckets.keys()):
+                if round_idx < len(buckets[k]) and len(picked) < max_items:
+                    cand = buckets[k][round_idx]
+                    if cand.id not in seen_ids:
+                        picked.append(cand)
+                        seen_ids.add(cand.id)
+        for it in ordered:
+            if len(picked) >= max_items:
+                break
+            if it.id not in seen_ids:
+                picked.append(it)
+                seen_ids.add(it.id)
+        self.console.print(f"[yuanxi] Free-tier prefilter: {len(dedup)} dedup -> {len(picked)} candidates for Gemini", markup=False)
+        return picked
+
     async def run(self, force_hours: Optional[int] = None) -> None:
         """Execute the complete workflow.
 
@@ -102,6 +148,8 @@ class HorizonOrchestrator:
                 summary.finish()
                 return
 
+            # YuanXi free-tier quota guard: pre-select <= 30 recent high-signal items before AI analysis
+            merged_items = self._prefilter_for_free_quota(merged_items, max_items=25)
             analyzed_items = await self.analyze_items(merged_items)
             scored = sum(filtering.score_of(item) >= 0 for item in analyzed_items)
             summary.batch("Analysis", scored, len(merged_items))
@@ -129,7 +177,7 @@ class HorizonOrchestrator:
                 from export_yuanxi_json import export_items as _export_yx
                 _export_yx(
                     selected.items,
-                    _Path(__file__).resolve().parents[2] / "docs" / "data",
+                    _Path(__file__).resolve().parents[1] / "docs" / "data",
                     datetime.now(timezone.utc).date().isoformat(),
                     int(getattr(getattr(self.config, "collection", None), "time_window_hours", 24) or 24),
                 )
