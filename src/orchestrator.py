@@ -117,7 +117,7 @@ class HorizonOrchestrator:
                 picked.append(cand)
                 seen_ids.add(cand.id)
         picked = picked[:max_items]
-        self.console.print(f"[yuanxi] Balanced prefilter -> {len(picked)} candidates ({ {p: sum(1 for c in picked if getattr(c,'id') in [b.id for b in buckets[p]])} for p in target_profiles})", markup=False)
+        self.console.print(f"[yuanxi] Balanced prefilter -> {len(picked)} candidates for AI", markup=False)
         return picked
 
     async def run(self, force_hours: Optional[int] = None) -> None:
