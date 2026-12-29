@@ -49,7 +49,11 @@ def export_items(items, out_dir: Path, date_str: str, window_hours: int) -> int:
                 summary = (ana.summary if ana else "") or (it.content or "")[:300]
         else:
             summary = (ana.summary if ana else "") or (it.content or "")[:300]
-            reason = (ana.reason if ana else "")
+            _ar = (ana.reason if ana else "")
+            if any("一" <= ch <= "鿿" for ch in _ar):
+                reason = _ar[:280]
+            else:
+                reason = ""
         if not title:
             title = (it.title or "情报精选")[:34]
         if not action:

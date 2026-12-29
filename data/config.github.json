@@ -28,23 +28,23 @@
     "default_profile": "ai-frontier",
     "profile_settings": {
       "money-overseas": {
-        "threshold": 5.0,
+        "threshold": 4.8,
         "topic_dedup": true
       },
       "perks-deals": {
-        "threshold": 5.0,
+        "threshold": 4.8,
         "topic_dedup": true
       },
       "oss-tools": {
-        "threshold": 5.0,
+        "threshold": 4.8,
         "topic_dedup": true
       },
       "ai-frontier": {
-        "threshold": 5.0,
+        "threshold": 4.8,
         "topic_dedup": true
       },
       "viral-hits": {
-        "threshold": 5.0,
+        "threshold": 4.8,
         "topic_dedup": true
       }
     }
@@ -70,27 +70,6 @@
         "enabled": true,
         "category": "github-trending",
         "profile": "oss-tools"
-      },
-      {
-        "type": "repo_releases",
-        "owner": "ollama",
-        "repo": "ollama",
-        "enabled": true,
-        "profile": "ai-frontier"
-      },
-      {
-        "type": "repo_releases",
-        "owner": "vllm-project",
-        "repo": "vllm",
-        "enabled": true,
-        "profile": "ai-frontier"
-      },
-      {
-        "type": "repo_releases",
-        "owner": "ggml-org",
-        "repo": "llama.cpp",
-        "enabled": true,
-        "profile": "ai-frontier"
       }
     ],
     "hackernews": {
@@ -107,18 +86,32 @@
         "profile": "viral-hits"
       },
       {
-        "name": "Indie Hackers",
-        "url": "https://www.indiehackers.com/feed.xml",
+        "name": "dev.to Monetization",
+        "url": "https://dev.to/feed/tag/monetization",
         "enabled": true,
-        "category": "indie",
+        "category": "money",
         "profile": "money-overseas"
       },
       {
-        "name": "Starter Story",
-        "url": "https://www.starterstory.com/stories.rss",
+        "name": "dev.to SaaS",
+        "url": "https://dev.to/feed/tag/saas",
         "enabled": true,
-        "category": "indie",
+        "category": "money",
         "profile": "money-overseas"
+      },
+      {
+        "name": "FreeCodeCamp Entrepreneurship",
+        "url": "https://www.freecodecamp.org/news/tag/entrepreneurship/rss/",
+        "enabled": true,
+        "category": "money",
+        "profile": "money-overseas"
+      },
+      {
+        "name": "HN Free Deals & Perks",
+        "url": "https://hnrss.org/frontpage?points=40",
+        "enabled": true,
+        "category": "community",
+        "profile": "perks-deals"
       },
       {
         "name": "TechCrunch Startups",
@@ -135,18 +128,11 @@
         "profile": "viral-hits"
       },
       {
-        "name": "Show HN",
-        "url": "https://hnrss.org/show?points=20",
+        "name": "dev.to WebDev",
+        "url": "https://dev.to/feed/tag/webdev",
         "enabled": true,
-        "category": "launch",
+        "category": "dev",
         "profile": "oss-tools"
-      },
-      {
-        "name": "Free Programming Books/Deals",
-        "url": "https://hnrss.org/newest?q=free+credits+OR+free+tier+OR+free+API",
-        "enabled": true,
-        "category": "perks",
-        "profile": "perks-deals"
       },
       {
         "name": "Simon Willison",
@@ -182,27 +168,6 @@
         "enabled": true,
         "category": "dev",
         "profile": "oss-tools"
-      },
-      {
-        "name": "Cloudflare Blog",
-        "url": "https://blog.cloudflare.com/rss/",
-        "enabled": true,
-        "category": "dev",
-        "profile": "oss-tools"
-      },
-      {
-        "name": "HN Frontpage Latest",
-        "url": "https://hnrss.org/frontpage?points=50",
-        "enabled": true,
-        "category": "community",
-        "profile": "viral-hits"
-      },
-      {
-        "name": "Startup News & Launches",
-        "url": "https://hnrss.org/newest?q=Show+HN+OR+Launch+OR+Free",
-        "enabled": true,
-        "category": "launch",
-        "profile": "perks-deals"
       },
       {
         "name": "Ben's Bites AI",
