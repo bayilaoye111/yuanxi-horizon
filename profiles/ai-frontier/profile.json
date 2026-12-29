@@ -1,0 +1,36 @@
+{
+  "id": "ai-frontier",
+  "name": "AI Frontier & Practical AI",
+  "display_names": {
+    "zh": "AI 前沿",
+    "en": "AI Frontier & Practical AI"
+  },
+  "match": "match.md",
+  "analysis": "analysis.md",
+  "enrichment": {
+    "prompt": "enrichment.md",
+    "blocks": [
+      {
+        "id": "summary",
+        "type": "section",
+        "tools": [],
+        "primary": true,
+        "optional": false
+      },
+      {
+        "id": "reason",
+        "type": "section",
+        "tools": [],
+        "primary": false,
+        "optional": true
+      },
+      {
+        "id": "action",
+        "type": "section",
+        "tools": [],
+        "primary": false,
+        "optional": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "ai": {
+    "models": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "api_key_env": "GOOGLE_API_KEY"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash",
+        "api_key_env": "GOOGLE_API_KEY"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "api_key_env": "GOOGLE_API_KEY"
+      }
+    ],
+    "temperature": 0.3,
+    "max_tokens": 8192,
+    "throttle_sec": 2,
+    "languages": [
+      "zh"
+    ],
+    "analysis_concurrency": 3,
+    "enrichment_concurrency": 3
+  },
+  "processing": {
+    "profiles_dir": "profiles",
+    "default_profile": "ai-frontier",
+    "profile_settings": {
+      "money-overseas": {
+        "threshold": 6.0,
+        "topic_dedup": true
+      },
+      "perks-deals": {
+        "threshold": 6.0,
+        "topic_dedup": true
+      },
+      "oss-tools": {
+        "threshold": 6.0,
+        "topic_dedup": true
+      },
+      "ai-frontier": {
+        "threshold": 6.0,
+        "topic_dedup": true
+      },
+      "viral-hits": {
+        "threshold": 5.5,
+        "topic_dedup": true
+      }
+    }
+  },
+  "digest": {
+    "max_items": 50,
+    "group_by": "profile",
+    "profile_order": [
+      "ai-frontier",
+      "money-overseas",
+      "perks-deals",
+      "oss-tools",
+      "viral-hits"
+    ]
+  },
+  "display": {
+    "icon_style": "emoji"
+  },
+  "sources": {
+    "github": [
+      {
+        "type": "trending",
+        "enabled": true,
+        "category": "github-trending",
+        "profile": "oss-tools"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "ollama",
+        "repo": "ollama",
+        "enabled": true,
+        "profile": "ai-frontier"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "vllm-project",
+        "repo": "vllm",
+        "enabled": true,
+        "profile": "ai-frontier"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "ggml-org",
+        "repo": "llama.cpp",
+        "enabled": true,
+        "profile": "ai-frontier"
+      }
+    ],
+    "hackernews": {
+      "enabled": true,
+      "fetch_top_stories": 40,
+      "min_score": 80
+    },
+    "rss": [
+      {
+        "name": "Product Hunt Daily",
+        "url": "https://www.producthunt.com/feed",
+        "enabled": true,
+        "category": "launch",
+        "profile": "viral-hits"
+      },
+      {
+        "name": "Indie Hackers",
+        "url": "https://www.indiehackers.com/feed.xml",
+        "enabled": true,
+        "category": "indie",
+        "profile": "money-overseas"
+      },
+      {
+        "name": "Starter Story",
+        "url": "https://www.starterstory.com/stories.rss",
+        "enabled": true,
+        "category": "indie",
+        "profile": "money-overseas"
+      },
+      {
+        "name": "TechCrunch Startups",
+        "url": "https://techcrunch.com/category/startups/feed/",
+        "enabled": true,
+        "category": "business",
+        "profile": "money-overseas"
+      },
+      {
+        "name": "Hacker News Best",
+        "url": "https://hnrss.org/best?points=150",
+        "enabled": true,
+        "category": "community",
+        "profile": "viral-hits"
+      },
+      {
+        "name": "Show HN",
+        "url": "https://hnrss.org/show?points=20",
+        "enabled": true,
+        "category": "launch",
+        "profile": "oss-tools"
+      },
+      {
+        "name": "Free Programming Books/Deals",
+        "url": "https://hnrss.org/newest?q=free+credits+OR+free+tier+OR+free+API",
+        "enabled": true,
+        "category": "perks",
+        "profile": "perks-deals"
+      },
+      {
+        "name": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "enabled": true,
+        "category": "ai",
+        "profile": "ai-frontier"
+      },
+      {
+        "name": "Hugging Face Blog",
+        "url": "https://huggingface.co/blog/feed.xml",
+        "enabled": true,
+        "category": "ai",
+        "profile": "ai-frontier"
+      },
+      {
+        "name": "OpenAI Blog",
+        "url": "https://openai.com/blog/rss.xml",
+        "enabled": true,
+        "category": "ai",
+        "profile": "ai-frontier"
+      },
+      {
+        "name": "Google AI Blog",
+        "url": "https://blog.google/technology/ai/rss/",
+        "enabled": true,
+        "category": "ai",
+        "profile": "ai-frontier"
+      },
+      {
+        "name": "GitHub Blog",
+        "url": "https://github.blog/feed/",
+        "enabled": true,
+        "category": "dev",
+        "profile": "oss-tools"
+      },
+      {
+        "name": "Cloudflare Blog",
+        "url": "https://blog.cloudflare.com/rss/",
+        "enabled": true,
+        "category": "dev",
+        "profile": "oss-tools"
+      }
+    ],
+    "reddit": {
+      "enabled": true,
+      "subreddits": [
+        {
+          "subreddit": "Entrepreneur",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 20,
+          "min_score": 30,
+          "profile": "money-overseas"
+        },
+        {
+          "subreddit": "SaaS",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 20,
+          "profile": "money-overseas"
+        },
+        {
+          "subreddit": "SideProject",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 20,
+          "profile": "money-overseas"
+        },
+        {
+          "subreddit": "freebies",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 20,
+          "profile": "perks-deals"
+        },
+        {
+          "subreddit": "Programming",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 25,
+          "min_score": 80,
+          "profile": "oss-tools"
+        },
+        {
+          "subreddit": "SelfHosted",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 20,
+          "profile": "oss-tools"
+        },
+        {
+          "subreddit": "LocalLLaMA",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 25,
+          "min_score": 40,
+          "profile": "ai-frontier"
+        },
+        {
+          "subreddit": "artificial",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 40,
+          "profile": "ai-frontier"
+        }
+      ],
+      "users": [],
+      "fetch_comments": 5
+    },
+    "twitter": {
+      "enabled": false,
+      "mode": "playwright",
+      "users": [
+        "levelsio",
+        "dhh",
+        "a16z",
+        "gregisenberg",
+        "csallen",
+        "SahilBloom",
+        "paulg",
+        "ycombinator",
+        "dickiebush",
+        "noahkagan",
+        "IndieHackers",
+        "MicroConf",
+        "simonw",
+        "karpathy",
+        "sama",
+        "swyx",
+        "rasbt",
+        "omarsar0",
+        "alexalbert__",
+        "OpenAI",
+        "AnthropicAI",
+        "huggingface",
+        "GoogleAI",
+        "github",
+        "vercel",
+        "supabase",
+        "shadcn",
+        "freeCodeCamp"
+      ],
+      "keywords": [],
+      "fetch_limit": 8,
+      "fetch_reply_text": false,
+      "cookie_dir": "data",
+      "cookie_file_pattern": "x_cookies_*.json",
+      "profile": "ai-frontier"
+    }
+  }
+}

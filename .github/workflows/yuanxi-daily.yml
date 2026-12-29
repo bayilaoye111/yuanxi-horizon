@@ -1,0 +1,70 @@
+name: YuanXi Daily Horizon Brief
+
+on:
+  schedule:
+    # 23:00 UTC = 07:00 Asia/Shanghai (Horizon official template offsets cron delay to land before 08:00)
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: 'Time window in hours to collect'
+        required: false
+        default: '24'
+
+jobs:
+  daily-brief:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    concurrency:
+      group: yuanxi-daily
+      cancel-in-progress: false
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Prepare config
+        run: cp data/config.github.json data/config.json
+
+      - name: Run Horizon with Gemini
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          # Optional Playwright Twitter cookie JSON (secret X_COOKIES_JSON) if user later enables X scraping
+          X_COOKIES_JSON: ${{ secrets.X_COOKIES_JSON }}
+        run: |
+          if [ -n "$X_COOKIES_JSON" ]; then
+            echo "$X_COOKIES_JSON" > data/x_cookies_1.json
+            python3 -c "import json; p='data/config.json'; c=json.load(open(p)); c['sources']['twitter']['enabled']=True; json.dump(c,open(p,'w'),ensure_ascii=False,indent=2)"
+          fi
+          uv run horizon --hours ${{ github.event.inputs.hours || '24' }}
+
+      - name: Ensure Pages data directory exists
+        run: |
+          mkdir -p docs/data
+          touch docs/.nojekyll
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs
+          keep_files: true
+          publish_branch: gh-pages
+          commit_message: "chore: daily Horizon brief ${{ github.run_number }}"
