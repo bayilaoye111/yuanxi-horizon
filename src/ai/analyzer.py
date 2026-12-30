@@ -49,11 +49,15 @@ class ContentAnalyzer:
 
     async def analyze_batch(self, items: List[ContentItem]) -> List[ContentItem]:
         semaphore = asyncio.Semaphore(self.concurrency)
+        stats = {"done": 0, "ok": 0, "aborted": False}
 
         async def _process(item: ContentItem, index: int, progress_task) -> ContentItem:
             async with semaphore:
+                if stats["aborted"]:
+                    return item
                 try:
                     await self._analyze_item(item)
+                    stats["ok"] += 1
                 except AIProviderUnavailableError:
                     raise
                 except Exception as e:
@@ -64,8 +68,14 @@ class ContentAnalyzer:
                             reason="Analysis failed",
                             summary=item.title,
                         )
-                if self.throttle_sec > 0 and index < len(items) - 1:
-                    await asyncio.sleep(self.throttle_sec)
+                stats["done"] += 1
+                # Fast circuit breaker: if the first >= 8 finished items ALL failed,
+                # stop retrying the remaining queue so we can fail over quickly.
+                if not stats["ok"] and stats["done"] >= 8 and not stats["aborted"]:
+                    stats["aborted"] = True
+                    logger.error("YuanXi circuit breaker: first %d AI analyses all failed, aborting remaining %d items.", stats["done"], len(items) - stats["done"])
+                if self.throttle_sec > 0 and index < len(items) - 1 and not stats["aborted"]:
+                    await asyncio.sleep(self.throttle_sec if self.throttle_sec <= 1.5 else 1.5)
             progress.advance(progress_task)
             return item
 

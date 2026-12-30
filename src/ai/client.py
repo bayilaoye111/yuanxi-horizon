@@ -129,6 +129,14 @@ def _is_token_limit_unsupported(message: str, use_max_completion_tokens: bool) -
     )
 
 
+def _is_response_format_unsupported(message: str) -> bool:
+    lowered = message.lower()
+    if "response_format" not in lowered and "json_object" not in lowered and "json mode" not in lowered:
+        return False
+    markers = ("not support", "unsupported", "invalid", "unknown", "unrecognized", "not allowed", "extra inputs", "does not")
+    return any(m in lowered for m in markers)
+
+
 def _chat_extra_body(extra_body: dict, include_temperature: bool, use_max_completion_tokens: bool) -> dict:
     """Preserve overrides without reintroducing rejected request parameters."""
     body = dict(extra_body)
@@ -281,6 +289,7 @@ class _OpenAIChatClient(AIClient):
         # Some newer models (e.g. Claude Opus 4.7 on Bedrock Converse) reject
         # `temperature`. We learn this on first 400 and stop sending it.
         self._supports_temperature = True
+        self._supports_response_format = True
         self._use_max_completion_tokens = config.model.startswith(
             self._MODELS_REQUIRING_MAX_COMPLETION_TOKENS
         )
@@ -312,6 +321,7 @@ class _OpenAIChatClient(AIClient):
 
         # Deployment aliases can hide both requirements; learn each at most once.
         retried_tokens = False
+        retried_empty_reasoning = False
         while True:
             include_temperature = self._supports_temperature
             use_max_completion_tokens = self._use_max_completion_tokens
@@ -323,18 +333,33 @@ class _OpenAIChatClient(AIClient):
                     max_tokens=max_tokens,
                     include_temperature=include_temperature,
                     use_max_completion_tokens=use_max_completion_tokens,
+                    include_response_format=self._supports_response_format and self.provider not in self._NO_RESPONSE_FORMAT,
                 )
-                break
             except OpenAIStatusError as exc:
-                if exc.status_code not in (400, 422):
+                if exc.status_code not in (400, 404, 422):
                     raise
-                if include_temperature and _is_temperature_unsupported(str(exc)):
+                msg = str(exc)
+                if self._supports_response_format and self.provider not in self._NO_RESPONSE_FORMAT and _is_response_format_unsupported(msg):
+                    self._supports_response_format = False
+                    logger.warning("Model %s rejected response_format; retrying without JSON mode constraint", self.model)
+                    continue
+                if include_temperature and _is_temperature_unsupported(msg):
                     self._supports_temperature = False
                     continue
-                if retried_tokens or not _is_token_limit_unsupported(str(exc), use_max_completion_tokens):
-                    raise
-                self._use_max_completion_tokens = not use_max_completion_tokens
-                retried_tokens = True
+                if not retried_tokens and _is_token_limit_unsupported(msg, use_max_completion_tokens):
+                    self._use_max_completion_tokens = not use_max_completion_tokens
+                    retried_tokens = True
+                    continue
+                raise
+            text = _chat_response_text(response, self.model, max_tokens)
+            # Reasoning models sometimes spend all max_tokens on thinking and return empty content
+            first_finish = (response.choices[0].finish_reason if response.choices else None)
+            if not text.strip() and first_finish == "length" and not retried_empty_reasoning and max_tokens < 16384:
+                retried_empty_reasoning = True
+                max_tokens = min(16384, max_tokens * 2)
+                logger.warning("Model %s returned empty content (likely token budget used by reasoning); retrying with max_tokens=%d", self.model, max_tokens)
+                continue
+            break
         usage = getattr(response, "usage", None)
         if usage is not None:
             record_usage(
@@ -353,6 +378,7 @@ class _OpenAIChatClient(AIClient):
         max_tokens: int,
         include_temperature: bool,
         use_max_completion_tokens: bool,
+        include_response_format: bool = True,
     ):
         request_kwargs = {
             "model": self.model,
@@ -365,7 +391,7 @@ class _OpenAIChatClient(AIClient):
         request_kwargs[token_param] = max_tokens
         if include_temperature:
             request_kwargs["temperature"] = temperature
-        if self.provider not in self._NO_RESPONSE_FORMAT:
+        if include_response_format and self.provider not in self._NO_RESPONSE_FORMAT:
             request_kwargs["response_format"] = {"type": "json_object"}
         if self.config.extra_body:
             request_kwargs["extra_body"] = _chat_extra_body(
@@ -391,6 +417,8 @@ class OpenAIClient(_OpenAIChatClient):
         base_url = self._resolve_base_url(config)
         if base_url:
             kwargs["base_url"] = base_url
+        kwargs.setdefault("timeout", 180.0)
+        kwargs.setdefault("max_retries", 1)
         super().__init__(config, AsyncOpenAI(**kwargs))
 
     @classmethod
@@ -713,6 +741,8 @@ class ChainedAIClient(AIClient):
         """Determine if an error warrants fallback to the next provider."""
         if isinstance(exc, AIProviderUnavailableError):
             return False
+        if isinstance(exc, (httpx.TimeoutException, TimeoutError, asyncio.TimeoutError)):
+            return True
         # Do not infer a transport failure from an HTTP response or its message.
         if isinstance(exc, aiohttp.ClientError):
             return isinstance(exc, aiohttp.ClientConnectionError)
@@ -724,7 +754,19 @@ class ChainedAIClient(AIClient):
         # OpenAI, Anthropic and LiteLLM errors have status_code; google-genai has code.
         status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
         if isinstance(status, int) and 100 <= status <= 599:
-            return status in {401, 402, 403, 429} or status >= 500
+            if status in {401, 402, 403, 404, 408, 429} or status >= 500:
+                return True
+            if status in {400, 422}:
+                msg_low = str(exc).lower()
+                # Context-length errors are request-specific, never a model outage
+                if "context_length" in msg_low or "context length" in msg_low or "maximum context" in msg_low:
+                    return False
+                # Model-specific parameter rejection -> try next model in chain
+                return any(k in msg_low for k in (
+                    "response_format", "json_object", "temperature", "max_tokens",
+                    "max_completion_tokens", "model", "unsupported", "not support",
+                ))
+            return False
         # No HTTP status, so go by the error text.
         msg = str(exc).lower()
         if "429" in msg or "rate limit" in msg:

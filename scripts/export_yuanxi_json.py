@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Export Horizon selected items into the YuanXi Android JSON contract (4 content themes)."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import hashlib
 import json
 
 PROFILE_META = {
@@ -51,11 +52,11 @@ def export_items(items, out_dir: Path, date_str: str, window_hours: int) -> int:
         stype = str(it.source_type.value if hasattr(it.source_type, "value") else it.source_type)
         domain = url.split("/")[2].replace("www.", "") if "://" in url else stype
         meta = getattr(it, "metadata", {}) or {}
-        pub = it.published_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        pub = it.published_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if it.published_at else datetime.now(timezone.utc).isoformat()
         likes = int(meta.get("points") or meta.get("score") or meta.get("likes") or 0)
         score = float(ana.score) if (ana and ana.score is not None) else 6.0
         cards.append({
-            "id": str(abs(hash(it.id))) + "_" + str(it.id)[:18],
+            "id": hashlib.sha1(str(it.id).encode("utf-8")).hexdigest()[:16] + "_" + str(it.id)[:12],
             "title": title[:60], "summary": summary[:500], "reason": reason[:300], "action": action[:240],
             "original_text": (it.content or summary or title)[:600],
             "link": url, "tweet_url": url, "domain": domain, "external_links": [],
@@ -86,7 +87,7 @@ def export_items(items, out_dir: Path, date_str: str, window_hours: int) -> int:
 
     meta = {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "date": date_str, "window_hours": window_hours,
+        "date": datetime.now(timezone(timedelta(hours=8))).date().isoformat(), "window_hours": window_hours,
         "engine": "Horizon (Thysrael/Horizon) + AI",
         "selected_count": len(dedup),
         "category_counts": {lab: sum(1 for c in dedup if c["category"] == ckey) for ckey, lab in PROFILE_META.values()},

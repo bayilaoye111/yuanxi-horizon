@@ -103,15 +103,8 @@
         "profile": "auto"
       },
       {
-        "name": "HN Free Deals & Perks",
-        "url": "https://hnrss.org/frontpage?points=40",
-        "enabled": true,
-        "category": "community",
-        "profile": "auto"
-      },
-      {
         "name": "TechCrunch Startups",
-        "url": "https://techcrunch.com/category/startups/feed/",
+        "url": "https://techcrunch.com/feed/",
         "enabled": true,
         "category": "business",
         "profile": "auto"

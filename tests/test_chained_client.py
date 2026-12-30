@@ -209,17 +209,15 @@ def test_fallback_on_transport_billing_and_server_errors(error):
 
 
 @pytest.mark.parametrize(
-    "status, message",
+    "status,message",
     [
         (400, "Bad request"),
-        # The status decides, although "exceeded" in the text means quota elsewhere.
         (400, "context_length_exceeded: maximum context length is 65536 tokens"),
-        (404, "Model not found"),
-        (422, "Invalid parameters"),
         (600, "Not an HTTP status"),
     ],
 )
 def test_no_fallback_on_request_errors(status, message):
+    """Non-recoverable request errors (e.g. context overflow) do not fall back."""
     configs = [_make_config(AIProvider.DEEPSEEK), _make_config(AIProvider.OPENAI)]
     primary = _DummyClient(exc=_status_error(OpenAIStatusError, status, message))
     backup = _DummyClient(result="fallback ok")
@@ -229,6 +227,25 @@ def test_no_fallback_on_request_errors(status, message):
     with pytest.raises(OpenAIStatusError):
         asyncio.run(chained.complete("sys", "usr"))
     assert backup.calls == []
+
+
+@pytest.mark.parametrize(
+    "status,message",
+    [
+        (404, "Model not found"),
+        (400, "Model foo does not support response_format"),
+        (422, "temperature unsupported for this model"),
+    ],
+)
+def test_fallback_on_model_specific_errors(status, message):
+    """YuanXi: model missing or parameter-incompatible errors try the backup model."""
+    configs = [_make_config(AIProvider.DEEPSEEK), _make_config(AIProvider.OPENAI)]
+    primary = _DummyClient(exc=_status_error(OpenAIStatusError, status, message))
+    backup = _DummyClient(result="fallback ok")
+
+    chained = ChainedAIClient(configs, clients=[primary, backup])
+    assert asyncio.run(chained.complete("sys", "usr")) == "fallback ok"
+    assert len(backup.calls) == 1
 
 
 def test_all_providers_fail():
