@@ -2,8 +2,7 @@ name: YuanXi Daily Horizon Brief
 
 on:
   schedule:
-    # 20:00 UTC = 04:00 Asia/Shanghai. Scheduled 3h earlier than morning to absorb
-    # GitHub-hosted runner queue delays so the brief is ready well before 07:00.
+    # 20:00 UTC = 04:00 Asia/Shanghai
     - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
@@ -41,10 +40,14 @@ jobs:
       - name: Install dependencies
         run: uv sync
 
-      - name: Prepare config
-        run: cp data/config.github.json data/config.json
+      - name: Prepare config and clean stale latest.json
+        run: |
+          cp data/config.github.json data/config.json
+          # Remove any stale latest.json committed in main so a failed run never republishes it
+          rm -f docs/data/latest.json
 
       - name: Run Horizon (resilient multi-model chain)
+        id: run_horizon
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
@@ -55,27 +58,36 @@ jobs:
             echo "$X_COOKIES_JSON" > data/x_cookies_1.json
             python3 -c "import json; p='data/config.json'; c=json.load(open(p)); c['sources']['twitter']['enabled']=True; json.dump(c,open(p,'w'),ensure_ascii=False,indent=2)"
           fi
-          # Attempt up to 2 runs; orchestrator already degrades gracefully, this catches
-          # transient network / runner failures. Never abort before ensuring latest.json exists.
+          ok=0
           for attempt in 1 2; do
             echo "=== Horizon run attempt $attempt ==="
             if timeout --signal=TERM --kill-after=60s 1500s uv run horizon --hours ${{ github.event.inputs.hours || '24' }}; then
-              echo "Horizon run succeeded on attempt $attempt"
+              echo "Horizon succeeded on attempt $attempt"
+              ok=1
               break
             fi
-            echo "::warning::Horizon attempt $attempt exited non-zero; $([ $attempt -lt 2 ] && echo 'retrying in 30s' || echo 'falling back to bundled snapshot if needed')"
-            if [ $attempt -lt 2 ]; then sleep 30; fi
+            echo "::warning::Horizon attempt $attempt failed"
+            if [ $attempt -lt 2 ]; then sleep 20; fi
           done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure Pages data directory and latest.json exist
+      - name: Verify today's latest.json (or export from fallback data)
         run: |
           mkdir -p docs/data
           touch docs/.nojekyll
-          if [ ! -s docs/data/latest.json ]; then
-            echo "::warning::latest.json missing after Horizon runs; seeding from bundled gh-pages snapshot to keep site online"
-            curl -fsSL "https://raw.githubusercontent.com/bayilaoye111/yuanxi-horizon/gh-pages/data/latest.json" -o docs/data/latest.json || true
+          export TODAY=$(TZ=Asia/Shanghai date +%F)
+          echo "Expected Beijing date: $TODAY"
+          if [ ! -s docs/data/latest.json ] || [ "$(python3 -c "import json;print(json.load(open('docs/data/latest.json'))['meta']['date'])" 2>/dev/null)" != "$TODAY" ]; then
+            echo "::warning::latest.json missing or not dated $TODAY after horizon; running standalone fallback export"
+            # Fallback script fetches public sources quickly with keyword scoring (no LLM needed)
+            python3 scripts/fallback_brief.py || true
           fi
-          test -s docs/data/latest.json
+          # Final guarantee: never deploy an older date than current gh-pages
+          if [ ! -s docs/data/latest.json ]; then
+            echo "Pulling last known good brief from gh-pages"
+            curl -fsSL "https://raw.githubusercontent.com/bayilaoye111/yuanxi-horizon/gh-pages/data/latest.json" -o docs/data/latest.json
+          fi
+          python3 -c "import json; d=json.load(open('docs/data/latest.json')); print('Publishing date:', d['meta']['date'], 'count:', d['meta']['selected_count'], d['meta'].get('category_counts'))"
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

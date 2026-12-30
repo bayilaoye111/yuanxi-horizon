@@ -158,23 +158,23 @@ class HorizonOrchestrator:
             summary.batch("Analysis", scored, len(merged_items))
 
             selected = await self._select_with_fallback(merged_items)
-            selected.items = self._top_up_missing_topics(selected.items, merged_items)
-            summary.add("Selection", f"{len(selected.items):,} selected")
-            self._print_selection(selected.items)
+            selected_list = self._top_up_missing_topics(list(selected.items or []), merged_items)
+            summary.add("Selection", f"{len(selected_list):,} selected")
+            self._print_selection(selected_list)
 
             if selected.items and not used_fallback_analysis:
                 try:
-                    enrichment = await self.enrich_items(selected.items)
+                    enrichment = await self.enrich_items(selected_list)
                 except Exception as enr_err:
                     self.console.print(
                         f"[yellow]YuanXi degrade: enrichment raised ({enr_err}); using analysis summary.[/yellow]",
                         markup=False,
                     )
                     enrichment = None
-                added_fallback = self._ensure_artifacts_fallback(selected.items)
+                added_fallback = self._ensure_artifacts_fallback(selected_list)
                 if added_fallback:
                     degraded_notes.append(f"{added_fallback}篇扩写失败，已用中文摘要与推荐理由生成卡片")
-                summary.batch("Enrichment", len(selected.items), len(selected.items))
+                summary.batch("Enrichment", len(selected_list), len(selected_list))
 
             try:
                 published = await self.publisher.publish(
@@ -193,29 +193,28 @@ class HorizonOrchestrator:
             import sys as _sys
             from pathlib import Path as _Path
             import importlib.util as _ilu
-            # Robust lookup: current working directory first (GitHub Actions runs in repo root),
-            # then HORIZON_REPO_ROOT env, then module file parent search.
-            candidates = [
-                _Path(_os.getcwd()),
-                _Path(_os.environ.get("HORIZON_REPO_ROOT", ".")),
-                _Path(__file__).resolve().parents[1],
-                _Path(__file__).resolve().parents[2],
-            ]
-            _scripts_file = None
-            for _base in candidates:
-                _cand = _base / "scripts" / "export_yuanxi_json.py"
-                if _cand.exists():
-                    _scripts_file = _cand
-                    _repo_root = _base
-                    break
-            if _scripts_file is not None:
-                _spec = _ilu.spec_from_file_location("export_yuanxi_json", str(_scripts_file))
-                _mod = _ilu.module_from_spec(_spec)
-                _spec.loader.exec_module(_mod)
-                _export_yx = _mod.export_items
-            else:
+            _export_yx = None
+            _repo_root = _Path(_os.getcwd())
+            try:
+                candidates = [
+                    _Path(_os.getcwd()),
+                    _Path(_os.environ.get("HORIZON_REPO_ROOT", ".")),
+                    _Path(__file__).resolve().parents[1],
+                    _Path(__file__).resolve().parents[2],
+                ]
+                for _base in candidates:
+                    _cand = _base / "scripts" / "export_yuanxi_json.py"
+                    if _cand.exists():
+                        _spec = _ilu.spec_from_file_location("export_yuanxi_json", str(_cand))
+                        _mod = _ilu.module_from_spec(_spec)
+                        _spec.loader.exec_module(_mod)
+                        _export_yx = _mod.export_items
+                        _repo_root = _base
+                        break
+            except Exception as _load_err:
+                self.console.print(f"[yellow]external export loader failed ({_load_err}), using builtin exporter[/yellow]", markup=False)
+            if _export_yx is None:
                 from .services.yuanxi_export import export_items as _export_yx
-                _repo_root = _Path(_os.getcwd())
             _n_exported = _export_yx(
                 selected.items,
                 _repo_root / "docs" / "data",
