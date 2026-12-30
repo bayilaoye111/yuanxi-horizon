@@ -73,39 +73,48 @@ class HorizonOrchestrator:
 
 
     def _prefilter_for_free_quota(self, items, max_items: int = 28):
-        """Deterministic zero-LLM prefilter: diverse sources and recent items before AI routing into 4 themes."""
-        now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+        """Topic-diverse deterministic prefilter: ensures AI/tech/OSS/biz candidates all reach the AI."""
+        from .ai.classifier import guess_topic_by_keywords
+        now = datetime.now(timezone.utc)
         def it_score(it):
-            age_h = max(0.0, (now - it.published_at).total_seconds() / 3600.0)
+            age_h = max(0.0, (now - it.published_at).total_seconds() / 3600.0) if it.published_at else 24.0
             meta = getattr(it, "metadata", {}) or {}
             eng = float(meta.get("points") or meta.get("score") or meta.get("likes") or 0)
             return max(0.0, 1.0 - age_h / 72.0) * 12.0 + min(eng / 80.0, 8.0)
-        seen = set()
+
+        seen_urls = set()
         dedup = []
         for it in sorted(items, key=it_score, reverse=True):
             u = str(it.url)
-            if u not in seen:
-                seen.add(u)
+            if u not in seen_urls:
+                seen_urls.add(u)
+                # Reset source-bound profile hints so classifier judges by content topic
+                if it.profile and isinstance(it.profile, str) and it.profile != "auto":
+                    it.profile = "auto"
                 dedup.append(it)
-        # Round-robin by source_type so GitHub/HN/RSS all get fair slots
-        by_src = {}
+
+        # Group candidates by topical hint to guarantee representation of all 4 themes
+        buckets = {"ai-frontier": [], "oss-projects": [], "business-venture": [], "tech-news": []}
         for it in dedup:
-            st = str(it.source_type.value if hasattr(it.source_type, "value") else it.source_type)
-            by_src.setdefault(st, []).append(it)
+            hint = guess_topic_by_keywords(it) or "tech-news"
+            buckets[hint].append(it)
+
         picked = []
-        seen_ids = set()
-        for rnd in range(12):
-            for k in sorted(by_src.keys()):
-                if rnd < len(by_src[k]) and len(picked) < max_items:
-                    if by_src[k][rnd].id not in seen_ids:
-                        picked.append(by_src[k][rnd])
-                        seen_ids.add(by_src[k][rnd].id)
+        used_ids = set()
+        # Round-robin across the 4 topic buckets first (up to 6 each)
+        for rnd in range(6):
+            for key in ("ai-frontier", "oss-projects", "business-venture", "tech-news"):
+                lst = buckets[key]
+                if rnd < len(lst) and len(picked) < max_items and lst[rnd].id not in used_ids:
+                    picked.append(lst[rnd])
+                    used_ids.add(lst[rnd].id)
+        # Fill remaining slots by global score
         for it in dedup:
             if len(picked) >= max_items:
                 break
-            if it.id not in seen_ids:
+            if it.id not in used_ids:
                 picked.append(it)
-                seen_ids.add(it.id)
+                used_ids.add(it.id)
         return picked
 
     async def run(self, force_hours: Optional[int] = None) -> None:
@@ -149,6 +158,7 @@ class HorizonOrchestrator:
             summary.batch("Analysis", scored, len(merged_items))
 
             selected = await self._select_with_fallback(merged_items)
+            selected.items = self._top_up_missing_topics(selected.items, merged_items)
             summary.add("Selection", f"{len(selected.items):,} selected")
             self._print_selection(selected.items)
 
@@ -221,6 +231,64 @@ class HorizonOrchestrator:
             raise
 
         summary.finish()
+
+
+    def _top_up_missing_topics(self, selected_items: list[ContentItem], pool: list[ContentItem]) -> list[ContentItem]:
+        """Auto-backfill a missing content topic from scored pool candidates matching that topic.
+
+        For each of the 4 themes that has 0 items after threshold filtering, find the
+        highest-scored unused candidate whose topical hint matches that theme.
+        If its score was produced under a different profile's rubric, rescale slightly
+        into a reasonable band so it still passes downstream handling.
+        """
+        from .ai.classifier import guess_topic_by_keywords
+        from types import SimpleNamespace
+
+        present = {it.processing.classification.profile for it in selected_items if it.processing}
+        target_profiles = ["ai-frontier", "tech-news", "oss-projects", "business-venture"]
+        selected_ids = {it.id for it in selected_items}
+        result = list(selected_items)
+        added = []
+
+        max_total = int(getattr(self.config.digest, "max_items", 28) or 28)
+        for target in target_profiles:
+            if target in present:
+                continue
+            candidates = []
+            for it in pool:
+                if it.id in selected_ids:
+                    continue
+                if not it.processing or not it.processing.analysis:
+                    continue
+                if guess_topic_by_keywords(it) == target or it.processing.classification.profile == target:
+                    candidates.append(it)
+            if not candidates:
+                continue
+            candidates.sort(key=lambda x: filtering.score_of(x, 0.0), reverse=True)
+            # Pick top 1-2 candidates for the empty topic (at least 1, up to 2 if clearly related)
+            for cand in candidates[:2]:
+                sc = filtering.score_of(cand, 0.0)
+                # If cand was scored under a different profile (score < 4.5), give a modest floor score
+                eff_score = sc if sc >= 5.0 else max(5.5, sc + 1.0)
+                cand.processing.classification = ClassificationResult(
+                    profile=target, method=cand.processing.classification.method,
+                    confidence=cand.processing.classification.confidence,
+                    reason=cand.processing.classification.reason,
+                )
+                cand.processing.analysis.score = round(min(8.5, eff_score), 1)
+                cand.processing.artifacts.clear()
+                selected_ids.add(cand.id)
+                result.append(cand)
+                added.append(f"{target}({cand.processing.analysis.score})")
+                break
+            present.add(target)
+
+        if added:
+            self.console.print(f"[cyan]YuanXi topic top-up added candidates: {', '.join(added)}[/cyan]", markup=False)
+        # keep sorted by score descending so best appear first
+        result.sort(key=lambda x: filtering.score_of(x, 0.0), reverse=True)
+        return result[:max_total]
+
 
     def _fallback_unscored_items(self, items: list[ContentItem]) -> list[ContentItem]:
         """Deterministic heuristic scoring when all AI models fail, so daily brief still ships."""

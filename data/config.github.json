@@ -64,7 +64,7 @@
         "type": "trending",
         "enabled": true,
         "category": "github-trending",
-        "profile": "oss-projects"
+        "profile": "auto"
       }
     ],
     "hackernews": {

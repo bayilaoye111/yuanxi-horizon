@@ -17,6 +17,40 @@ from ..processing.profiles import LoadedProfile, ProfileRegistry
 logger = logging.getLogger(__name__)
 
 
+import re as _re
+
+_AI_HINT = _re.compile(
+    r"(\bllm\b|\brag\b|\bagents?\b|\bgpt\b|\bclaude\b|\bgemini\b|\bopenai\b|\banthropic\b|"
+    r"\btransformers?\b|\bdiffusion\b|\bmultimodal\b|\bfine-?tun\w*|\bvector\s+database\b|"
+    r"\bprompt(?:ing)?\s+engineering\b|\blangchain\b|\blanggraph\b|\bollama\b|\bembedding\w*|"
+    r"\bmodel\s+(?:training|inference|context|reasoning)\b|人工智能|大模型|智能体|大语言模型|提示词|机器学习|深度学习)",
+    _re.IGNORECASE,
+)
+_BIZ_HINT = _re.compile(
+    r"(\bmrr\b|\barr\b|\braise[ds]?\s+\$|\bfunding\b|\bacquisition\b|\bfintech\b|"
+    r"\brevenue\b|\bpricing\b|\bmonetiz\w*|融资|并购|商业模式|营收|变现|独立开发.*收入)",
+    _re.IGNORECASE,
+)
+_OSS_HINT = _re.compile(
+    r"(github\.com/|开源|open[- ]source|\bcli\b|\btui\b|self-?host\w*)", _re.IGNORECASE
+)
+
+
+def guess_topic_by_keywords(item: ContentItem) -> str | None:
+    """Deterministic local topic hint from title/content (no LLM)."""
+    text = f"{item.title or ''}\n{(item.content or '')[:1200]}\n{item.url or ''}"
+    if _AI_HINT.search(text):
+        return "ai-frontier"
+    if _BIZ_HINT.search(text):
+        return "business-venture"
+    if _OSS_HINT.search(text):
+        return "oss-projects"
+    if _re.search(r"(\bsecurity\b|\bvulnerabilit\w*|\bCVE-\d+|\bmalware\b|漏洞|安全|内核|linux|芯片|processor)", text, _re.IGNORECASE):
+        return "tech-news"
+    return None
+
+
+
 class ClassificationResponse(BaseModel):
     profile: str
     confidence: float = Field(ge=0, le=1)
@@ -97,6 +131,22 @@ class ContentClassifier:
                 confidence=0,
                 reason=f"Classification failed; used fallback profile {profile.id}: {exc}",
             )
+
+        # Guard against source-form bias (e.g. AI GitHub repos landing in oss-projects)
+        hint = guess_topic_by_keywords(item)
+        if hint and hint in self.profiles.ids and classification.profile != hint:
+            title_text = item.title or ""
+            strong_title_ai = hint == "ai-frontier" and _re.search(
+                r"(\bllm\b|\brag\b|\bagent\w*|\bgpt\b|\bclaude\b|智能体|大模型)", title_text, _re.IGNORECASE
+            )
+            if strong_title_ai or (classification.confidence < 0.75 and hint != "oss-projects"):
+                logger.info("Topic keyword guard: reassigning %s from %s to %s", item.id, classification.profile, hint)
+                classification = ClassificationResult(
+                    profile=hint, method="ai_match",
+                    confidence=max(classification.confidence, 0.8),
+                    reason=f"{classification.reason} (content topic match: {hint})",
+                )
+                profile = self.profiles.get(hint)
 
         item.processing = ProcessingResult(classification=classification)
         return profile
